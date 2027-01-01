@@ -1566,7 +1566,8 @@ func (state *State) Wake() {
 		// never reentrantly from an OSC callback.
 		state.fitTerminal(session)
 		state.followTerminalDirectory(session)
-		if (session.ID == state.activeSessionID && state.activeSection == sectionTerminal && state.monitorShown(state.deck.ActiveWorkspace())) ||
+		if (session.compactMonitor && state.activeSection == sectionTerminal && state.visibleCompactMonitor(session)) ||
+			(session.ID == state.activeSessionID && state.activeSection == sectionTerminal && state.monitorShown(state.deck.ActiveWorkspace())) ||
 			state.sidePanelDetachedForSession(sidePanelMonitor, session.ID) {
 			state.ensureMonitor(session)
 		} else if session.stats != nil && session.stats.panel.worker != nil {

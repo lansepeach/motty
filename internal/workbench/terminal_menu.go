@@ -427,7 +427,7 @@ func (state *State) declareTerminalMenu() {
 	rows.chord(chord(shortcutHistory))
 	rows.add(components.ContextMenuItem{ID: hitTerminalMenuSearch, Label: messages.Tools.MenuSearchSelection, Icon: icon(iconSearch), Disabled: !hasSelection})
 	if _, _, monitor := state.remoteStatsToggle(session); monitor {
-		rows.add(components.ContextMenuItem{ID: hitTerminalMenuStats, Label: messages.MenuResourceMonitor, Icon: icon(iconGauge), Kind: components.ContextMenuCheckbox, Checked: session.stats != nil})
+		rows.add(components.ContextMenuItem{ID: hitTerminalMenuStats, Label: messages.MenuResourceMonitor, Icon: icon(iconGauge), Kind: components.ContextMenuCheckbox, Checked: session.compactMonitor})
 	}
 	if state.remoteToolsOffered(session) {
 		rows.add(components.ContextMenuItem{ID: hitTerminalMenuTools, Label: messages.Tools.RemoteContainersMenu, Icon: icon(iconDocker)})

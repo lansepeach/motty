@@ -42,10 +42,16 @@ type sessionLatency struct {
 	cancelPing   context.CancelFunc // owned by the window thread
 }
 
+// The strip requests the same probe as the toolbar without changing its visibility.
+func (state *State) needsTerminalRTT(s *Session) bool {
+	return s != nil && s.phase == sshconn.PhaseConnected && !s.isLocal() &&
+		(state.terminalShowLatency || (s.compactMonitor && s.hasServer()))
+}
+
 // wantLatencyProbe records a session Paint saw that may need a sample and
 // keeps the refresh frame coming; the request itself is sent from Wake.
 func (state *State) wantLatencyProbe(session *Session, canvas *gfx.Canvas) {
-	if !state.terminalShowLatency || session == nil || session.isLocal() || session.phase != sshconn.PhaseConnected {
+	if !state.needsTerminalRTT(session) {
 		return
 	}
 	if _, ok := session.conn.(pinger); !ok {
@@ -86,7 +92,7 @@ func (state *State) probeLatency() {
 // enabled and the previous sample is old enough. The ping runs on its own
 // goroutine and publishes through the session's atomics.
 func (state *State) maybeProbeLatency(session *Session) {
-	if !state.terminalShowLatency || session == nil || session.isLocal() || session.phase != sshconn.PhaseConnected {
+	if !state.needsTerminalRTT(session) {
 		return
 	}
 	pinger, ok := session.conn.(pinger)
@@ -182,7 +188,11 @@ func (state *State) latencyInfo(session *Session) (text string, color gfx.Color,
 // latencyAvailable is the allocation-free presence check used while deciding
 // whether the shared side rail needs to reserve space.
 func (state *State) latencyAvailable(session *Session) bool {
-	return state.terminalShowLatency && session != nil && !session.isLocal() &&
+	return state.terminalShowLatency && session.hasFreshRTT()
+}
+
+func (session *Session) hasFreshRTT() bool {
+	return session != nil && !session.isLocal() &&
 		session.phase == sshconn.PhaseConnected && session.sessionLatency != nil &&
 		atomic.LoadInt32(&session.rttAvailable) == 1 &&
 		atomic.LoadInt64(&session.rttMs) >= 0

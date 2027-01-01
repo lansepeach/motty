@@ -697,8 +697,9 @@ type Session struct {
 	foreground   localForeground
 	// relay is where this session's background goroutines report progress. It
 	// points at the window the session is in, and moves with the session.
-	relay *notifyRelay
-	stats *remoteStatsView
+	relay          *notifyRelay
+	stats          *remoteStatsView
+	compactMonitor bool // Per session, independent of the workspace details panel.
 
 	*sessionLatency
 	rttLastPing time.Time

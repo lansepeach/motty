@@ -82,6 +82,12 @@ func (state *State) chooseTerminalOnly(on bool) {
 // panes, in every tab: the hosts, notes and monitor panels and the context
 // panel (files, details) a workspace keeps. The assistant stays as it is.
 func (state *State) closeTerminalOnlyPanels() {
+	for i := range state.sessions {
+		s := &state.sessions[i]
+		if s.compactMonitor {
+			state.stopRemoteStats(s)
+		}
+	}
 	if state.hostsPanel.open {
 		state.hostsPanel.open, state.hostsPanel.resizing = false, false
 		state.refitForHostsPanel()

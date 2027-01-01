@@ -335,6 +335,9 @@ func (state *State) declareTerminalPane(session *Session, bounds gfx.Rect) {
 				ui.Row().FillWidth().Height(rule).Self(ui.End).Background(barBorder)
 			})
 		}
+		if session.compactMonitor {
+			state.declareCompactMonitor(session, bounds.Width, inSplit)
+		}
 		ui.Part(terminalBodyPart)
 		ui.Column().Grow(1).FillHeight().Children(func() {
 			if t.paintCommandNoticeShown {

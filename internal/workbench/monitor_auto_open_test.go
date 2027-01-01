@@ -86,23 +86,24 @@ func TestMonitorAutoOpenShowsMonitorWhenTheSessionConnects(t *testing.T) {
 	}
 	connectStatus(fake, sshconn.PhaseConnected)
 	state.Wake()
-	if c, ok := state.deck.Context(workspace); !ok || !c.MonitorOpen {
-		t.Fatalf("monitor did not open with the connected session: %+v, %v", c, ok)
+	session, _ := state.sessionByIDPointer(state.activeSessionID)
+	if c, ok := state.deck.Context(workspace); !ok || c.MonitorOpen || !session.compactMonitor {
+		t.Fatal("auto-open must show only the compact monitor")
 	}
 	shell := fake.shell(t)
 	shell.say("\x1b[0m")
 	state.Wake()
-	session, _ := state.sessionByIDPointer(state.activeSessionID)
+	session, _ = state.sessionByIDPointer(state.activeSessionID)
 	if session == nil || session.stats == nil {
 		t.Fatal("the auto-opened monitor did not start sampling once the shell spoke")
 	}
 
 	// Closing the panel during the connection keeps it closed as the
 	// connection reports further status updates.
-	state.closeMonitor()
+	state.Click(hitRemoteStats)
 	fake.set(func(*sshconn.Status) {})
 	state.Wake()
-	if c, _ := state.deck.Context(workspace); c.MonitorOpen {
+	if c, _ := state.deck.Context(workspace); c.MonitorOpen || session.compactMonitor || session.stats != nil {
 		t.Fatal("closing the monitor during a connection did not keep it closed")
 	}
 
@@ -111,7 +112,7 @@ func TestMonitorAutoOpenShowsMonitorWhenTheSessionConnects(t *testing.T) {
 	state.Wake()
 	connectStatus(fake, sshconn.PhaseConnected)
 	state.Wake()
-	if c, _ := state.deck.Context(workspace); !c.MonitorOpen {
+	if c, _ := state.deck.Context(workspace); c.MonitorOpen || !session.compactMonitor {
 		t.Fatal("a reconnected session did not open the monitor again")
 	}
 }

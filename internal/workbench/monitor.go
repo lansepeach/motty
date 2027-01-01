@@ -68,7 +68,7 @@ func (state *State) syncMonitorTarget() {
 		!state.sidePanelDetachedForSession(sidePanelMonitor, state.remote.session) {
 		state.closeRemoteProcessDetails()
 	}
-	if state.monitorShown(state.deck.ActiveWorkspace()) || state.sidePanelDetached(sidePanelMonitor) {
+	if s := state.contextSession(); (s != nil && s.compactMonitor) || state.monitorShown(state.deck.ActiveWorkspace()) || state.sidePanelDetached(sidePanelMonitor) {
 		state.ensureMonitor(state.contextSession())
 	}
 }
@@ -340,22 +340,15 @@ func (state *State) showMonitor() {
 	state.openMonitor(state.deck.ActiveWorkspace())
 }
 
-// autoOpenMonitor opens the monitor beside a workspace whose session just
-// connected when the Connection setting asks for it. Like showMonitor it makes
-// room, refits the workspace and saves; checking on connection keeps a panel the
-// user closes during the connection closed, until the session connects again.
+// The existing opt-in opens the compact view on connection. Wake starts
+// the worker once the shell is live, including for restored tabs.
 func (state *State) autoOpenMonitor(session *Session) {
 	if !state.monitorPanelAutoOpen || state.terminalOnly || !monitorCapable(session) || session.phase != sshconn.PhaseConnected {
 		return
 	}
-	workspaceID, _, ok := state.deck.PaneForSession(layoutcore.SessionID(session.ID))
-	if !ok {
-		return
+	if _, _, ok := state.deck.PaneForSession(layoutcore.SessionID(session.ID)); ok {
+		session.compactMonitor = true
 	}
-	if c, ok := state.deck.Context(workspaceID); !ok || c.MonitorOpen {
-		return
-	}
-	state.openMonitor(workspaceID)
 }
 
 func (state *State) closeMonitor() {
@@ -370,7 +363,9 @@ func (state *State) closeMonitor() {
 	c, _ := state.deck.Context(id)
 	c.MonitorOpen = false
 	_ = state.deck.SetContext(id, c)
-	state.stopRemoteStats(state.contextSession())
+	if s := state.contextSession(); s != nil && !s.compactMonitor {
+		state.stopRemoteStats(s)
+	}
 	if state.monitorMenuSession == targetSessionID {
 		state.monitorMenu = false
 	}
@@ -507,7 +502,9 @@ func (state *State) clickMonitor(id gfx.ID) bool {
 	case hitMonitorDisksCollapse:
 		v.panel.disksCollapsed = !v.panel.disksCollapsed
 	case hitMonitorRetry:
+		compact := s.compactMonitor
 		state.stopRemoteStats(s)
+		s.compactMonitor = compact
 		state.ensureMonitor(s)
 	default:
 		return false

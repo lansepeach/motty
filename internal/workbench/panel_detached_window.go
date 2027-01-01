@@ -1308,7 +1308,9 @@ func (w *detachedPanelWindow) onClosed() {
 		}
 	case sidePanelMonitor:
 		session, _ := state.sessionByIDPointer(w.sessionID)
-		state.stopRemoteStats(session)
+		if session != nil && !session.compactMonitor {
+			state.stopRemoteStats(session)
+		}
 		if state.monitorMenuSession == w.sessionID {
 			state.monitorMenu = false
 		}

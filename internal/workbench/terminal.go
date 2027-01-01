@@ -3007,6 +3007,9 @@ func (state *State) terminalChromeForSession(sessionID uint32) (terminalChrome, 
 	if inSplit {
 		chrome.top = infoBarHeight
 	}
+	if session.compactMonitor {
+		chrome.top += compactMonitorHeight
+	}
 	if state.terminalInputNoticeVisibleInWorkspace(session) {
 		chrome.top += inputNoticeHeight
 	}

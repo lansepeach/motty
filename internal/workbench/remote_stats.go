@@ -36,12 +36,13 @@ const (
 // remoteStatsView holds the monitor and its latest reading. The reading is kept
 // as preformatted metric and GPU pieces so monitor sections do not reformat it.
 type remoteStatsView struct {
-	panel       monitorView
-	worker      *remotestats.Worker
-	state       remoteStatsState
-	text        string   // the whole reading as one line, for accessibility and tests
-	parts       []string // the four metrics, then one piece per GPU when the server has any
-	diagnostics remotestats.DeviceDiagnostics
+	compactPreview compactPreview
+	panel          monitorView
+	worker         *remotestats.Worker
+	state          remoteStatsState
+	text           string   // the whole reading as one line, for accessibility and tests
+	parts          []string // the four metrics, then one piece per GPU when the server has any
+	diagnostics    remotestats.DeviceDiagnostics
 	// retryStop cancels the scheduled restart, retryAt is when it comes due on
 	// the workbench clock, and retryWait is the last backoff used.
 	retryStop func()
@@ -64,6 +65,30 @@ const (
 )
 
 func (state *State) clickRemoteStats(id gfx.ID) bool {
+	for _, scope := range compactHitScopes {
+		if id.Scope() == scope {
+			id = hitCompactDetails.At(item(id))
+			break
+		}
+	}
+	if id.Scope() == hitCompactDetails || id.Scope() == hitCompactClose {
+		sid := uint32(item(id))
+		s, ok := state.sessionByIDPointer(sid)
+		if !ok || !s.compactMonitor || state.activeSection != sectionTerminal || state.modal != modalNone || !state.visibleCompactMonitor(s) {
+			return true
+		}
+		if sid != state.activeSessionID && !state.ActivatePane(sid) {
+			return true
+		}
+		if id.Scope() == hitCompactClose {
+			state.hideCompactMonitor(s)
+		} else if state.monitorShown(state.deck.ActiveWorkspace()) || state.sidePanelDetachedForSession(sidePanelMonitor, sid) {
+			state.closeMonitor()
+		} else {
+			state.showMonitor()
+		}
+		return true
+	}
 	if id != hitRemoteStats {
 		return false
 	}
@@ -76,26 +101,25 @@ func (state *State) clickRemoteStats(id gfx.ID) bool {
 		w.window.Invalidate()
 		return true
 	}
-	if session.stats == nil || session.stats.worker == nil && session.stats.state >= remoteStatsUnsupported {
-		state.stopRemoteStats(session)
-		state.showMonitor()
-		return true
-	}
-	if state.monitorShown(state.deck.ActiveWorkspace()) {
-		if state.workspacePanelHiddenByDrawer(sidePanelMonitor, state.viewport) {
-			state.preferredDrawerPanel = sidePanelMonitor
-			state.invalidateWindow()
-			return true
-		}
-		state.closeMonitor()
+	if session.compactMonitor {
+		state.hideCompactMonitor(session)
 	} else {
-		state.showMonitor()
+		session.compactMonitor = true
+		if state.monitorShown(state.deck.ActiveWorkspace()) {
+			state.closeMonitor()
+		}
+		state.ensureMonitor(session)
+		state.fitTerminal(session)
 	}
 	return true
 }
 
 func (state *State) stopRemoteStats(session *Session) {
-	if session == nil || session.stats == nil {
+	if session == nil {
+		return
+	}
+	session.compactMonitor = false
+	if session.stats == nil {
 		return
 	}
 	state.cancelRemoteStatsRetry(session.stats)
@@ -337,11 +361,8 @@ func (state *State) remoteStatsToggle(session *Session) (hint string, style icon
 	if !state.monitorOffered(session) {
 		return "", iconButtonQuiet, false
 	}
-	switch {
-	case session.stats == nil:
+	if !session.compactMonitor {
 		return state.messages.TipStatsStart, iconButtonQuiet, true
-	case session.stats.worker == nil && session.stats.state >= remoteStatsUnsupported:
-		return state.messages.TipStatsRetry, iconButtonDanger, true
 	}
 	return state.messages.TipStatsStop, iconButtonActive, true
 }
