@@ -340,14 +340,24 @@ func (state *State) showMonitor() {
 	state.openMonitor(state.deck.ActiveWorkspace())
 }
 
-// The existing opt-in opens the compact view on connection. Wake starts
-// the worker once the shell is live, including for restored tabs.
+// Open the strip once per connection. Wake waits for a live shell before
+// starting the monitor. An interactive-only connection stays unprobed.
 func (state *State) autoOpenMonitor(session *Session) {
-	if !state.monitorPanelAutoOpen || state.terminalOnly || !monitorCapable(session) || session.phase != sshconn.PhaseConnected {
+	if state.terminalOnly || !monitorCapable(session) || session.phase != sshconn.PhaseConnected {
+		return
+	}
+	if session.hasServer() {
+		if state.sshMonitorAutoOpenOff || session.interactiveOnlySession() || deviceConsoleSession(session) || session.role == sshconn.EndpointProxyJump {
+			return
+		}
+	} else if !state.monitorPanelAutoOpen {
 		return
 	}
 	if _, _, ok := state.deck.PaneForSession(layoutcore.SessionID(session.ID)); ok {
 		session.compactMonitor = true
+		// Reserve the strip before openShell sends the initial PTY size.
+		// A late resize would make the server redraw its first prompt.
+		state.fitTerminal(session)
 	}
 }
 

@@ -305,6 +305,7 @@ var (
 	hitSettingsLinkPlainClick           = tree.ID(settingsHits, "settings-link-plain-click")
 	hitSettingsShareToggle              = tree.ID(settingsHits, "settings-share")
 	hitSettingsSSHDebugToggle           = tree.ID(settingsHits, "settings-ssh-debug")
+	hitSettingsSSHMonitorAutoOpen       = tree.ID(settingsHits, "settings-ssh-monitor-auto-open")
 	hitSettingsMonitorAutoOpen          = tree.ID(settingsHits, "settings-monitor-auto-open")
 	hitSettingsVaultForget              = tree.ID(settingsHits, "settings-vault-forget")
 	hitSettingsVaultConvert             = tree.ID(settingsHits, "settings-vault-convert")
@@ -1240,6 +1241,7 @@ type State struct {
 	monitorMenu                 bool
 	monitorMenuSession          uint32
 	monitorWidth                float32
+	sshMonitorAutoOpenOff       bool
 	monitorPanelAutoOpen        bool
 	sftpPanelWidth              float32
 	sftpDrawerMiddleClick       bool

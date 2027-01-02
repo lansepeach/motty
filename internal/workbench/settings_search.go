@@ -740,6 +740,7 @@ func (state *State) eachSettingsEntryWithAI(settings *aiSettings, add func(setti
 	case i18n.Russian:
 		monitorAutoAlias = "мониторинг ресурсов открывать автоматически при подключении"
 	}
+	rowSearch(settingsConnection, m.SettingsSSHMonitorAutoOpen, "", "SSH "+monitorAutoAlias)
 	rowSearch(settingsConnection, m.SettingsMonitorAutoOpen, "", monitorAutoAlias)
 	group(settingsConnection, m.SettingsSecProxy, m.SettingsSecProxy, "")
 	rowSearch(settingsConnection, m.SettingsNetworkProxy, "", "HTTP_PROXY WSL")

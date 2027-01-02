@@ -11,6 +11,7 @@ func TestCompactMonitorToolbarDetailsAndClose(t *testing.T) {
 	world, opts := newWorld(t)
 	opts.Invalidate = func() {}
 	state := newTestState(t, opts)
+	state.sshMonitorAutoOpenOff = true // Exercise manual opening with the SSH default disabled.
 	fake := connect(t, state, world)
 	connectStatus(fake, sshconn.PhaseConnected)
 	state.Wake()

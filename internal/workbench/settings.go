@@ -941,6 +941,9 @@ func (state *State) clickSettings(id gfx.ID) bool {
 	case hitSettingsSSHDebugToggle:
 		state.setSSHDebugLog(!state.sshDebugLogEnabled())
 		changed = true
+	case hitSettingsSSHMonitorAutoOpen:
+		state.sshMonitorAutoOpenOff = !state.sshMonitorAutoOpenOff
+		changed = true
 	case hitSettingsMonitorAutoOpen:
 		state.monitorPanelAutoOpen = !state.monitorPanelAutoOpen
 		changed = true

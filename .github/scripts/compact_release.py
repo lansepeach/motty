@@ -85,7 +85,8 @@ def package():
         z.writestr("motty-data/README.txt", (
             f"Motty {version} 单行监控版 · Windows x64\r\n"
             "解压后运行 motty-compact.exe。更新时保留原有 motty-data，请勿共享此目录。\r\n"
-            "点击仪表盘开启监控，悬停查看详情。SSH 延迟会直接显示。\r\n"
+            "普通 SSH 连接默认显示监控条和 SSH 延迟。悬停查看详情，点击仪表盘可切换当前会话的显示。\r\n"
+            "在设置的连接页面可关闭“SSH 连接后默认显示监控条”。本地终端和 ADB 有独立开关。\r\n"
             "此版本未经官方签名。请从 lansepeach/motty 的 Releases 更新，官方安装包不含此修改。\r\n"
         ).encode("utf-8-sig"))
         for item in ("LICENSE.txt", "NOTICE.md", "x64/conpty.dll",

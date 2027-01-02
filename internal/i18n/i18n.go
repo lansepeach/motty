@@ -567,6 +567,7 @@ type Messages struct {
 	SettingsConnectionReconnectThree        string
 	SettingsConnectionReconnectForever      string
 	SettingsSSHDebugLog                     string
+	SettingsSSHMonitorAutoOpen              string
 	SettingsMonitorAutoOpen                 string
 	X11Server                               string
 	X11ServerAuto                           string

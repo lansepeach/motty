@@ -114,7 +114,7 @@ func TestSettingsConnectionAndFilesAreInSections(t *testing.T) {
 	check(settingsConnection, map[string][]string{
 		m.SettingsSecHostDefaults: {m.SettingsDefaultSSHUsername, m.SettingsDefaultSSHPort},
 		m.SettingsSecReliability:  {m.SettingsConnectionTimeout, m.SettingsConnectionReconnect, m.SettingsSSHDebugLog},
-		m.SettingsSecLifecycle:    {m.SettingsCloseOnEnd, m.SettingsRestore, m.SettingsMonitorAutoOpen},
+		m.SettingsSecLifecycle:    {m.SettingsCloseOnEnd, m.SettingsRestore, m.SettingsSSHMonitorAutoOpen, m.SettingsMonitorAutoOpen},
 		m.SettingsSecProxy:        {m.SettingsNetworkProxy, tools.ProxyRow, m.ProxyProfiles.Group},
 		m.SettingsSecSSH:          {m.SettingsSSHAgent, m.SettingsSSHBrowser, m.SSHSync.ToggleRow, m.SettingsShellIntegration},
 	})

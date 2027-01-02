@@ -65,12 +65,10 @@ func TestMonitorAutoOpenSettingPersistsAndResetClearsIt(t *testing.T) {
 	}
 }
 
-func TestMonitorAutoOpenShowsMonitorWhenTheSessionConnects(t *testing.T) {
+func TestMonitorAutoOpenSSHByDefaultAndOnReconnect(t *testing.T) {
 	world, options := newWorld(t)
 	options.Invalidate = func() {}
 	state := newTestState(t, options)
-	turnOnMonitorAutoOpen(t, state)
-
 	fake := connect(t, state, world)
 	workspace := state.deck.ActiveWorkspace()
 	if workspace == 0 {
@@ -117,10 +115,26 @@ func TestMonitorAutoOpenShowsMonitorWhenTheSessionConnects(t *testing.T) {
 	}
 }
 
-func TestMonitorAutoOpenStaysOffWithoutTheSetting(t *testing.T) {
+func TestMonitorAutoOpenSSHOptOutSurvivesRestartAndResets(t *testing.T) {
 	world, options := newWorld(t)
 	options.Invalidate = func() {}
 	state := newTestState(t, options)
+	if state.sshMonitorAutoOpenOff || state.monitorPanelAutoOpen {
+		t.Fatal("only SSH should be on by default")
+	}
+	state.Click(hitSettings)
+	state.selectSettingsCategory(settingsConnection)
+	var canvas gfx.Canvas
+	state.Paint(&canvas, gfx.Size{Width: 1400, Height: 1200})
+	if _, ok := hitByID(&canvas, hitSettingsSSHMonitorAutoOpen); !ok {
+		t.Fatal("missing SSH monitor toggle")
+	}
+	state.Click(hitSettingsSSHMonitorAutoOpen)
+	state.Click(hitHosts)
+	state = newTestState(t, options)
+	if !state.sshMonitorAutoOpenOff {
+		t.Fatal("SSH opt-out was not saved")
+	}
 	fake := connect(t, state, world)
 	workspace := state.deck.ActiveWorkspace()
 	connectStatus(fake, sshconn.PhaseConnected)
@@ -136,10 +150,45 @@ func TestMonitorAutoOpenStaysOffWithoutTheSetting(t *testing.T) {
 		t.Fatal("a monitor that was not shown started sampling")
 	}
 
-	// Turning the setting on does not change the connection already open.
-	turnOnMonitorAutoOpen(t, state)
-	if c, _ := state.deck.Context(workspace); c.MonitorOpen {
-		t.Fatal("turning the setting on opened the monitor of an existing connection")
+	if session.compactMonitor {
+		t.Fatal("the SSH opt-out was ignored")
+	}
+	state.restoreSettingsDefaults(settingsConnection, settingsTabNone)
+	if state.sshMonitorAutoOpenOff || newTestState(t, options).sshMonitorAutoOpenOff {
+		t.Fatal("reset did not restore SSH auto-open")
+	}
+	if session.compactMonitor {
+		t.Fatal("reset changed a running connection")
+	}
+}
+
+func TestMonitorAutoOpenSSHExcludesRestrictedAndLocalSessions(t *testing.T) {
+	world, options := newWorld(t)
+	state := newTestState(t, options)
+	fake := connect(t, state, world)
+	session, _ := state.sessionByIDPointer(state.activeSessionID)
+	session.host.InteractiveOnly = true
+	connectStatus(fake, sshconn.PhaseConnected)
+	state.Wake()
+	if session.compactMonitor {
+		t.Fatal("interactive-only session opened a monitor")
+	}
+	session.host.InteractiveOnly = false
+	session.host.Protocol = protocolADB
+	state.autoOpenMonitor(session)
+	if session.compactMonitor {
+		t.Fatal("SSH setting leaked into ADB")
+	}
+	session.HostID = localHostID
+	session.host.Protocol = protocolLocal
+	state.autoOpenMonitor(session)
+	if session.compactMonitor {
+		t.Fatal("SSH setting leaked into local terminal")
+	}
+	state.monitorPanelAutoOpen = true
+	state.autoOpenMonitor(session)
+	if !session.compactMonitor {
+		t.Fatal("local opt-in was ignored")
 	}
 }
 
@@ -158,5 +207,8 @@ func TestMonitorAutoOpenIgnoresFailedConnections(t *testing.T) {
 	state.Wake()
 	if c, _ := state.deck.Context(workspace); c.MonitorOpen {
 		t.Fatal("a failed connection left the monitor open")
+	}
+	if s, ok := state.sessionByIDPointer(state.activeSessionID); ok && s.compactMonitor {
+		t.Fatal("a failed connection opened the strip")
 	}
 }

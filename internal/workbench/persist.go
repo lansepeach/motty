@@ -137,9 +137,10 @@ type savedState struct {
 	// the diagnostics log. It is device-local and off by default: a detailed
 	// trace can be large and is only wanted while investigating a failure.
 	ConnectionDebugLog bool `json:"connection_debug_log,omitempty"`
-	// MonitorPanelAutoOpen shows the resource monitor beside a workspace when
-	// its session connects. It is off by default, so no state written before
-	// the choice existed starts sampling on its own.
+	// Older profiles omitted a disabled monitor setting. Persist an explicit
+	// SSH opt-out so both new and upgraded profiles get the SSH strip.
+	SSHMonitorAutoOpenOff bool `json:"ssh_monitor_auto_open_off,omitempty"`
+	// Local and ADB terminals keep their original opt-in preference.
 	MonitorPanelAutoOpen bool `json:"monitor_panel_auto_open,omitempty"`
 	// X11RemoteAccess is how far the built-in X11 server's TCP port reaches:
 	// "off" (the default, no port), "local" (this computer only) or "lan"
@@ -953,6 +954,7 @@ func (state *State) snapshotForSave(previous savedCatalog, navigation bool) save
 		ConnectionKeepAliveOff:       state.connectionKeepAlive == 0,
 		ConnectionReconnect:          state.connectionReconnect.String(),
 		ConnectionDebugLog:           state.sshDebugLogEnabled(),
+		SSHMonitorAutoOpenOff:        state.sshMonitorAutoOpenOff,
 		MonitorPanelAutoOpen:         state.monitorPanelAutoOpen,
 		X11RemoteAccess:              state.x11RemoteMode.String(),
 		X11Server:                    state.x11Server.String(),
@@ -1923,6 +1925,7 @@ func (state *State) restoreShared(saved savedState) {
 	}
 	state.connectionReconnect = reconnectPolicyFromString(saved.ConnectionReconnect)
 	state.setSSHDebugLog(saved.ConnectionDebugLog)
+	state.sshMonitorAutoOpenOff = saved.SSHMonitorAutoOpenOff
 	state.monitorPanelAutoOpen = saved.MonitorPanelAutoOpen
 	state.x11RemoteMode = x11RemoteAccessFromString(saved.X11RemoteAccess)
 	state.x11Server = x11ServerModeFromString(saved.X11Server)

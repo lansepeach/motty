@@ -381,6 +381,7 @@ func publicPreferences(s *State, p *savedState, headless bool, live aiSettings) 
 	add("restore_connect", m.SettingsRestore, s.settingsRestoreLabel(s.restoreConnect), s.settingsRestoreLabel(restoreConnectPolicyFromString(p.RestoreConnect)), aiChoiceLabels(settingsRestoreChoices[:], s.settingsRestoreLabel))
 	addBool("startup_enabled", m.SettingsStartupEnable, &s.startupEnabled, !p.StartupDisabled, false)
 	addBool("startup_reuse", m.SettingsStartupReuse, &s.startupReuse, p.StartupReuse, false)
+	addBool("ssh_monitor_auto_open", m.SettingsSSHMonitorAutoOpen, &s.sshMonitorAutoOpenOff, !p.SSHMonitorAutoOpenOff, true)
 	addBool("monitor_panel_auto_open", m.SettingsMonitorAutoOpen, &s.monitorPanelAutoOpen, p.MonitorPanelAutoOpen, false)
 	section = m.SettingsSecProxy
 	add("network_proxy", m.SettingsNetworkProxy, s.settingsNetworkProxyLabel(s.networkProxy), s.settingsNetworkProxyLabel(networkProxyModeFromString(p.NetworkProxy)), aiChoiceLabels(settingsNetworkProxyChoices[:], s.settingsNetworkProxyLabel))

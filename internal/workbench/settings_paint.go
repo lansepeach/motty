@@ -1139,6 +1139,7 @@ func (state *State) paintConnectionSettings(page *settingsPage) {
 			settingsChoiceRow(page, messages.SettingsRestore, messages.SettingsRestoreDescription, &state.restoreConnect, settingsRestoreChoices[:], state.settingsRestoreLabel,
 				func() { state.save() }, nil)
 			state.paintStartupSettings(page)
+			page.toggleRow(messages.SettingsSSHMonitorAutoOpen, "", !state.sshMonitorAutoOpenOff, hitSettingsSSHMonitorAutoOpen)
 			page.toggleRow(messages.SettingsMonitorAutoOpen, "", state.monitorPanelAutoOpen, hitSettingsMonitorAutoOpen)
 		})
 		page.group(messages.SettingsSecProxy, func() {
