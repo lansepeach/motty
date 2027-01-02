@@ -1,0 +1,122 @@
+name: 手动更新并编译 Motty 监控版
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 合并到 main 并发布到 Releases（取消勾选则仅试编译）
+        type: boolean
+        required: true
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compact-windows
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'lansepeach/motty' && github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 45
+    outputs:
+      version: ${{ steps.merge.outputs.version }}
+      upstream: ${{ steps.merge.outputs.upstream }}
+      viva: ${{ steps.merge.outputs.viva }}
+      tree: ${{ steps.merge.outputs.tree }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: motty
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: 读取官方最新稳定版并试合并
+        id: merge
+        working-directory: motty
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python .github/scripts/compact_release.py prepare
+
+      - uses: actions/checkout@v7
+        with:
+          repository: vivaui/viva
+          ref: ${{ steps.merge.outputs.viva }}
+          path: viva
+          persist-credentials: false
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: motty/go.mod
+          cache: false
+
+      - name: 测试单行监控、悬浮详情和 SSH 延迟
+        working-directory: motty
+        run: go test ./internal/workbench -run 'Monitor|RemoteStats|TerminalChrome|TerminalPane|Latency|Compact' -count=1
+
+      - name: 编译 Windows x64 便携版
+        working-directory: motty
+        run: go run github.com/vivaui/viva/cmd/viva build --target windows --arch amd64 -o ../motty-compact.exe
+
+      - name: 打包并校验
+        working-directory: motty
+        env:
+          VERSION: ${{ steps.merge.outputs.version }}
+        run: python .github/scripts/compact_release.py package
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: compact-windows-x64
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  publish:
+    needs: build
+    if: inputs.publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      UPSTREAM: ${{ needs.build.outputs.upstream }}
+      VIVA: ${{ needs.build.outputs.viva }}
+      EXPECTED_TREE: ${{ needs.build.outputs.tree }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ github.sha }}
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: compact-windows-x64
+          path: ${{ runner.temp }}/compact
+
+      - name: 核对构建内容与分支，合并并发布
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python .github/scripts/compact_release.py verify
+          bundle="Motty-${VERSION}-Compact-Windows-x64.zip"
+          dir="$RUNNER_TEMP/compact"
+          (cd "$dir" && sha256sum --check --strict "$bundle.sha256")
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA" || {
+            echo "::error::构建期间 main 有新提交，请重新手动运行。"
+            exit 1
+          }
+          if git rev-parse -q --verify MERGE_HEAD >/dev/null; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "Merge Motty $VERSION into compact monitor edition"
+          fi
+          test "$(git rev-parse HEAD^{tree})" = "$EXPECTED_TREE"
+          tag="compact-${VERSION}-${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
+          git push --atomic origin HEAD:refs/heads/main "HEAD:refs/tags/$tag"
+          gh release create "$tag" "$dir/$bundle" "$dir/$bundle.sha256" \
+            --verify-tag --latest --title "Motty $VERSION · 单行监控版 Windows x64" \
+            --notes "含悬浮详情及 SSH 延迟。此版本未经官方签名。退出程序后更新 motty-compact.exe 和 conpty，保留原有 motty-data。上游版本 https://github.com/t8y2/motty/releases/tag/$VERSION ，Viva 源码 $VIVA 。"
