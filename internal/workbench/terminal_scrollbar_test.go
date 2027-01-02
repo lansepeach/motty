@@ -57,15 +57,20 @@ func TestTerminalScrollbarBottomGap(t *testing.T) {
 		bottom    int
 		short     bool
 		container string
+		monitor   bool
 	}{
-		{"none", 0, false, ""},
-		{"five rows", 5, false, ""},
-		{"short split", 5, true, ""},
-		{"container", 5, false, "demo"},
+		{"none", 0, false, "", false},
+		{"five rows", 5, false, "", false},
+		{"short split", 5, true, "", false},
+		{"short split with monitor", 5, true, "", true},
+		{"container", 5, false, "demo", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			state, _, _, shell := liveSession(t)
+			state, _, _, shell := liveSessionWithMonitor(t, tc.monitor)
 			session := &state.sessions[0]
+			if session.compactMonitor != tc.monitor {
+				t.Fatalf("monitor visible = %v, want %v", session.compactMonitor, tc.monitor)
+			}
 			session.host.System = sshconn.SystemLinux
 			session.containerName = tc.container
 			state.terminalBottomRows = tc.bottom
@@ -85,7 +90,11 @@ func TestTerminalScrollbarBottomGap(t *testing.T) {
 				reserved = 2
 				pad := state.terminalPad.padding()
 				cells := (float32(minTerminalRows+reserved) + 0.5) * state.cellHeight
-				height = int(windowBarHeight) + 2*int(infoBarHeight+pad.top+pad.bottom+cells)
+				top := float32(infoBarHeight)
+				if tc.monitor {
+					top += compactMonitorHeight
+				}
+				height = int(windowBarHeight) + 2*int(top+pad.top+pad.bottom+cells)
 			}
 			check(view.Resize(880, height))
 			shell.say(strings.Repeat("line\r\n", 220))

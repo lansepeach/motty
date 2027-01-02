@@ -25,9 +25,19 @@ import (
 // where the shell runs, as a server that accepted the credentials would.
 func liveSession(t testing.TB) (*State, *world, *fakeConn, *fakeShell) {
 	t.Helper()
+	// Keep the plain terminal fixture free of background commands. Tests
+	// install their own fake streams, record commands and control retry timers.
+	return liveSessionWithMonitor(t, false)
+}
+
+func liveSessionWithMonitor(t testing.TB, autoOpen bool) (*State, *world, *fakeConn, *fakeShell) {
+	t.Helper()
 	world, options := newWorld(t)
 	options.Invalidate = func() {}
 	state := newTestState(t, options)
+	if !autoOpen {
+		state.sshMonitorAutoOpenOff = true
+	}
 	fake := connect(t, state, world)
 	fake.set(func(s *sshconn.Status) {
 		s.Phase = sshconn.PhaseConnected
